@@ -12,7 +12,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { NavItemProps } from "./type";
-import { Link } from "next-view-transitions";
+import Link from "next/link";
 
 export function NavMain({ items }: { items: NavItemProps[] }) {
   const { toggleSidebar } = useSidebar();

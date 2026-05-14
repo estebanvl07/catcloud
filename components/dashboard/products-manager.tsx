@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { getAdminProducts, createProduct, updateProduct, deleteProduct } from "@/lib/actions/products";
+import { getSections } from "@/lib/actions/sections";
 import { useStore } from "@/components/providers/store-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,8 +40,8 @@ export function ProductsManager() {
     name: string;
     description: string;
     price: string;
-    section_id: string | null;
-    is_active: boolean;
+    sectionId: string | null;
+    isActive: boolean;
   } | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -48,51 +49,27 @@ export function ProductsManager() {
   const [sectionId, setSectionId] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(true);
   const queryClient = useQueryClient();
-  const supabase = createClient();
 
   const { data: sections = [] } = useQuery({
     queryKey: ["admin-sections", store.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sections")
-        .select("*")
-        .eq("store_id", store.id)
-        .order("sort_order");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => getSections(store.id),
   });
 
   const { data: products = [], isLoading } = useQuery({
     queryKey: ["admin-products", store.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .select("*, product_images(*)")
-        .eq("store_id", store.id)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => getAdminProducts(store.id),
   });
 
   const createMutation = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase
-        .from("products")
-        .insert({
-          store_id: store.id,
-          name,
-          description: description || null,
-          price: parseFloat(price) || 0,
-          section_id: sectionId || null,
-          is_active: isActive,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: () =>
+      createProduct({
+        storeId: store.id,
+        name,
+        description: description || null,
+        price: parseFloat(price) || 0,
+        sectionId: sectionId || null,
+        isActive,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-products", store.id] });
       setOpen(false);
@@ -105,19 +82,15 @@ export function ProductsManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async () => {
-      if (!editing) return;
-      const { error } = await supabase
-        .from("products")
-        .update({
-          name,
-          description: description || null,
-          price: parseFloat(price) || 0,
-          section_id: sectionId || null,
-          is_active: isActive,
-        })
-        .eq("id", editing.id);
-      if (error) throw error;
+    mutationFn: () => {
+      if (!editing) throw new Error("No editing");
+      return updateProduct(editing.id, {
+        name,
+        description: description || null,
+        price: parseFloat(price) || 0,
+        sectionId: sectionId || null,
+        isActive,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-products", store.id] });
@@ -130,10 +103,7 @@ export function ProductsManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("products").delete().eq("id", id);
-      if (error) throw error;
-    },
+    mutationFn: (id: string) => deleteProduct(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-products", store.id] });
     },
@@ -149,20 +119,27 @@ export function ProductsManager() {
     updateMutation.mutate();
   }
 
-  function startEdit(p: { id: string; name: string; description: string | null; price: number; section_id: string | null; is_active: boolean }) {
+  function startEdit(p: {
+    id: string;
+    name: string;
+    description: string | null;
+    price: number;
+    sectionId: string | null;
+    isActive: boolean;
+  }) {
     setEditing({
       id: p.id,
       name: p.name,
       description: p.description || "",
       price: String(p.price),
-      section_id: p.section_id,
-      is_active: p.is_active,
+      sectionId: p.sectionId,
+      isActive: p.isActive,
     });
     setName(p.name);
     setDescription(p.description || "");
     setPrice(String(p.price));
-    setSectionId(p.section_id);
-    setIsActive(p.is_active);
+    setSectionId(p.sectionId);
+    setIsActive(p.isActive);
   }
 
   return (
@@ -206,12 +183,12 @@ export function ProductsManager() {
                         currency: "MXN",
                       }).format(p.price)}
                     </span>
-                    {p.section_id && (
+                    {p.sectionId && (
                       <span className="ml-2 text-xs text-muted-foreground">
-                        ({sections.find((s) => s.id === p.section_id)?.name ?? "?"})
+                        ({sections.find((s) => s.id === p.sectionId)?.name ?? "?"})
                       </span>
                     )}
-                    {!p.is_active && (
+                    {!p.isActive && (
                       <span className="ml-2 text-xs text-amber-600">Inactivo</span>
                     )}
                   </div>

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { signOut } from "next-auth/react";
 import { Package, Layers, Settings, Store, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { createClient } from "@/lib/supabase/client";
-import type { Store as StoreType } from "@/types/database";
+import type { Store as StoreType } from "@prisma/client";
 
 export function AdminNav({ store }: { store: StoreType }) {
   const pathname = usePathname();
@@ -17,10 +17,8 @@ export function AdminNav({ store }: { store: StoreType }) {
     { href: "/admin/settings", label: "Configuración", icon: Settings },
   ];
 
-  async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/";
+  function handleLogout() {
+    signOut({ callbackUrl: "/" });
   }
 
   return (

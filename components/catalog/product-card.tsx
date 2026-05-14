@@ -11,7 +11,7 @@ interface ProductWithImages {
   name: string;
   description: string | null;
   price: number;
-  product_images: { url: string; sort_order: number }[];
+  images: { url: string; sortOrder: number }[];
 }
 
 interface ProductCardProps {
@@ -28,8 +28,7 @@ function formatPrice(price: number) {
 export function ProductCard({ product }: ProductCardProps) {
   const { addItem } = useCart();
   const imageUrl =
-    product.product_images?.sort((a, b) => a.sort_order - b.sort_order)[0]
-      ?.url;
+    product.images?.sort((a, b) => a.sortOrder - b.sortOrder)[0]?.url;
 
   return (
     <Card className="overflow-hidden transition-shadow hover:shadow-md">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { getSections, createSection, updateSection, deleteSection } from "@/lib/actions/sections";
 import { useStore } from "@/components/providers/store-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,36 +39,20 @@ export function SectionsManager() {
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
   const queryClient = useQueryClient();
-  const supabase = createClient();
 
   const { data: sections = [], isLoading } = useQuery({
     queryKey: ["admin-sections", store.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sections")
-        .select("*")
-        .eq("store_id", store.id)
-        .order("sort_order");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => getSections(store.id),
   });
 
   const createMutation = useMutation({
-    mutationFn: async (payload: { name: string; slug: string }) => {
-      const { data, error } = await supabase
-        .from("sections")
-        .insert({
-          store_id: store.id,
-          name: payload.name,
-          slug: payload.slug,
-          sort_order: sections.length,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: (payload: { name: string; slug: string }) =>
+      createSection({
+        storeId: store.id,
+        name: payload.name,
+        slug: payload.slug,
+        sortOrder: sections.length,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sections", store.id] });
       setOpen(false);
@@ -76,22 +60,9 @@ export function SectionsManager() {
     },
   });
 
-  const updateMutation = useMutation({
-    mutationFn: async ({
-      id,
-      name,
-      slug,
-    }: {
-      id: string;
-      name: string;
-      slug: string;
-    }) => {
-      const { error } = await supabase
-        .from("sections")
-        .update({ name, slug })
-        .eq("id", id);
-      if (error) throw error;
-    },
+  const updateMut = useMutation({
+    mutationFn: ({ id, name, slug }: { id: string; name: string; slug: string }) =>
+      updateSection(id, { name, slug }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sections", store.id] });
       setEditing(null);
@@ -99,11 +70,8 @@ export function SectionsManager() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("sections").delete().eq("id", id);
-      if (error) throw error;
-    },
+  const deleteMut = useMutation({
+    mutationFn: (id: string) => deleteSection(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sections", store.id] });
     },
@@ -118,7 +86,7 @@ export function SectionsManager() {
   function handleUpdate() {
     if (!editing || !name) return;
     const slug = slugify(name);
-    updateMutation.mutate({ id: editing.id, name, slug });
+    updateMut.mutate({ id: editing.id, name, slug });
   }
 
   return (
@@ -170,7 +138,7 @@ export function SectionsManager() {
                       variant="ghost"
                       size="icon"
                       className="text-destructive"
-                      onClick={() => deleteMutation.mutate(s.id)}
+                      onClick={() => deleteMut.mutate(s.id)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

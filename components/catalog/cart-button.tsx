@@ -19,7 +19,7 @@ export function CartButton() {
   const [open, setOpen] = useState(false);
 
   const total = items.reduce((acc, i) => acc + i.price * i.quantity, 0);
-  const whatsappPhone = store.whatsapp_phone?.replace(/\D/g, "") || "";
+  const whatsappPhone = store.whatsappPhone?.replace(/\D/g, "") || "";
 
   const buildWhatsAppMessage = () => {
     const lines = items.map(

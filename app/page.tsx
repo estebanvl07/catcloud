@@ -1,5 +1,5 @@
 import { getStoreSlug } from "@/lib/get-store-slug";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/db";
 import { StoreCatalogPage } from "@/components/catalog/store-catalog-page";
 import { LandingPage } from "@/components/landing/landing-page";
 
@@ -9,14 +9,11 @@ export default async function HomePage() {
     return <LandingPage />;
   }
 
-  const supabase = await createClient();
-  const { data: store, error } = await supabase
-    .from("stores")
-    .select("*")
-    .eq("slug", storeSlug)
-    .single();
+  const store = await prisma.store.findUnique({
+    where: { slug: storeSlug },
+  });
 
-  if (error || !store) {
+  if (!store) {
     return <LandingPage />;
   }
 

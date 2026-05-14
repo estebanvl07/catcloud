@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
+import { updateStore } from "@/lib/actions/stores";
 import { useStore } from "@/components/providers/store-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,25 +19,18 @@ import { MessageCircle } from "lucide-react";
 export function SettingsManager() {
   const store = useStore();
   const [whatsappPhone, setWhatsappPhone] = useState(
-    store.whatsapp_phone || ""
+    store.whatsappPhone || ""
   );
   const [name, setName] = useState(store.name);
   const [description, setDescription] = useState(store.description || "");
   const queryClient = useQueryClient();
-  const supabase = createClient();
 
   const updateMutation = useMutation({
-    mutationFn: async (payload: {
+    mutationFn: (payload: {
       name?: string;
       description?: string | null;
-      whatsapp_phone?: string | null;
-    }) => {
-      const { error } = await supabase
-        .from("stores")
-        .update(payload)
-        .eq("id", store.id);
-      if (error) throw error;
-    },
+      whatsappPhone?: string | null;
+    }) => updateStore(store.id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sections", store.id] });
     },
@@ -50,7 +43,7 @@ export function SettingsManager() {
     updateMutation.mutate({
       name,
       description: description || null,
-      whatsapp_phone: phone,
+      whatsappPhone: phone,
     });
   }
 

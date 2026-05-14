@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { ProductCard } from "./product-card";
 
 interface ProductWithImages {
@@ -8,7 +7,7 @@ interface ProductWithImages {
   name: string;
   description: string | null;
   price: number;
-  product_images: { url: string; sort_order: number }[];
+  images: { url: string; sortOrder: number }[];
 }
 
 interface ProductGridProps {

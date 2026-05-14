@@ -24,7 +24,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { signOut } from "next-auth/react";
+// import { signOut } from "next-auth/react";
 import { useSession } from "next-auth/react";
 import { ButtonAction } from "../TableActions";
 import { CustomModal } from "../CustomModal";

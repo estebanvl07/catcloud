@@ -1,16 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export function LandingPage() {
-  const [user, setUser] = useState<{ id: string } | null>(null);
-  useEffect(() => {
-    createClient().auth.getUser().then(({ data: { user } }) => setUser(user));
-  }, []);
+  const { data: session } = useSession();
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -29,19 +25,14 @@ export function LandingPage() {
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-4">
-          {user ? (
+          {session?.user ? (
             <Button asChild size="lg">
               <Link href="/create-store">Crear mi tienda</Link>
             </Button>
           ) : (
-            <>
-              <Button asChild size="lg">
-                <Link href="/login">Iniciar sesión</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link href="/register">Registrarse</Link>
-              </Button>
-            </>
+            <Button asChild size="lg">
+              <Link href="/login">Iniciar sesión con Google</Link>
+            </Button>
           )}
         </div>
         <p className="text-sm text-muted-foreground">

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Store } from "@/types/database";
+import type { Store } from "@prisma/client";
 
 const StoreContext = createContext<Store | null>(null);
 

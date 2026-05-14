@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { useSession } from "next-auth/react";
+import { createStore } from "@/lib/actions/stores";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +31,7 @@ export default function CreateStorePage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const { data: session } = useSession();
 
   function handleNameChange(value: string) {
     setName(value);
@@ -41,17 +43,13 @@ export default function CreateStorePage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setLoading(true);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) {
+
+    if (!session?.user) {
       setError("Debes iniciar sesión para crear una tienda");
-      setLoading(false);
       return;
     }
 
+    setLoading(true);
     const finalSlug = slugify(slug) || slugify(name);
     if (!finalSlug) {
       setError("El slug no puede estar vacío");
@@ -59,28 +57,25 @@ export default function CreateStorePage() {
       return;
     }
 
-    const { error: insertError } = await supabase.from("stores").insert({
-      name: name || "Mi Tienda",
-      slug: finalSlug,
-      owner_id: user.id,
-    });
+    try {
+      await createStore({ name: name || "Mi Tienda", slug: finalSlug });
 
-    setLoading(false);
-    if (insertError) {
-      if (insertError.code === "23505") {
+      if (typeof window !== "undefined") {
+        const parts = window.location.hostname.split(".");
+        parts[0] = finalSlug;
+        window.location.href = `${window.location.protocol}//${parts.join(".")}/admin`;
+      } else {
+        router.push("/admin");
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Error al crear la tienda";
+      if (message.includes("Unique constraint")) {
         setError("Ese slug ya está en uso. Elige otro.");
       } else {
-        setError(insertError.message);
+        setError(message);
       }
-      return;
-    }
-
-    if (typeof window !== "undefined") {
-      const parts = window.location.hostname.split(".");
-      parts[0] = finalSlug;
-      window.location.href = `${window.location.protocol}//${parts.join(".")}/admin`;
-    } else {
-      router.push("/admin");
+    } finally {
+      setLoading(false);
     }
   }
 

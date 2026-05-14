@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/db";
 import { getStoreSlug } from "@/lib/get-store-slug";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Package, Layers } from "lucide-react";
@@ -9,18 +9,15 @@ export default async function AdminDashboardPage() {
   const storeSlug = await getStoreSlug();
   if (!storeSlug) return null;
 
-  const supabase = await createClient();
-  const { data: store } = await supabase
-    .from("stores")
-    .select("*")
-    .eq("slug", storeSlug)
-    .single();
+  const store = await prisma.store.findUnique({
+    where: { slug: storeSlug },
+  });
 
   if (!store) return null;
 
-  const [{ count: productsCount }, { count: sectionsCount }] = await Promise.all([
-    supabase.from("products").select("*", { count: "exact", head: true }).eq("store_id", store.id),
-    supabase.from("sections").select("*", { count: "exact", head: true }).eq("store_id", store.id),
+  const [productsCount, sectionsCount] = await Promise.all([
+    prisma.product.count({ where: { storeId: store.id } }),
+    prisma.section.count({ where: { storeId: store.id } }),
   ]);
 
   return (
@@ -33,7 +30,7 @@ export default async function AdminDashboardPage() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{productsCount ?? 0}</div>
+            <div className="text-2xl font-bold">{productsCount}</div>
             <Button asChild variant="link" className="px-0">
               <Link href="/admin/products">Gestionar productos</Link>
             </Button>
@@ -45,7 +42,7 @@ export default async function AdminDashboardPage() {
             <Layers className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{sectionsCount ?? 0}</div>
+            <div className="text-2xl font-bold">{sectionsCount}</div>
             <Button asChild variant="link" className="px-0">
               <Link href="/admin/sections">Gestionar secciones</Link>
             </Button>

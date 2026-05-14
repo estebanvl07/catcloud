@@ -20,14 +20,10 @@ import clsx from "clsx";
 import { useModules } from "./modules";
 import { useTheme } from "@/app/_context/ThemeContext";
 import { Store } from "lucide-react";
-import { useSession } from "next-auth/react";
-import { Link } from "next-view-transitions";
-import { useProducts } from "@/app/(dashboard)/products/_hooks/useProducts";
 import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  useProducts();
-
   const pathname = usePathname();
   const router = useRouter();
 
